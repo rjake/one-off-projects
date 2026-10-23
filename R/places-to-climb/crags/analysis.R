@@ -5,7 +5,7 @@ setwd(dirname(.rs.api.getSourceEditorContext()$path))
 library(tidyverse)
 library(glue)
 
-output_folder <- "areas/WV"
+output_folder <- "areas/VA"
 output_final_metadata <- glue("{output_folder}/final_route_metadata.csv")
 
 route_info <- read_csv(output_final_metadata)

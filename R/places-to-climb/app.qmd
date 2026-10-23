@@ -50,6 +50,22 @@ library(DT)
 library(tidyverse)
 library(shinyWidgets)
 
+if (FALSE) {
+  csv_list <- list.files("crags", "final_route_metadata.csv", recursive = TRUE, full.names = TRUE) 
+    
+  df_list <- map(csv_list, ~read_csv(.x, id = "area"))
+  df <-
+    bind_rows(df_list) |> 
+    mutate(area = str_extract(area, "(?<=areas/)\\w+")) |> 
+    rename(
+      grade = rating,
+      grade_int = rating_int,
+      grade_simple = rating_simple
+    )
+
+  write_csv(df, "crags/areas/all_routes.csv")
+}
+
 routes <- read_csv("crags/areas/all_routes.csv", show_col_types = FALSE)
 
 # pre-compute histogram counts used by the mini-bar charts in the sidebar
@@ -84,8 +100,13 @@ star_range  <- range(routes$avg_stars,  na.rm = TRUE)
 
 # Returns the column name to group by at the current drill depth
 get_group_col <- function(path) {
-  switch(as.character(length(path)),
-    "0" = "area", "1" = "region_1", "2" = "region_2", "3" = "region_3", "route"
+  switch(
+    as.character(length(path)),
+    "0" = "area", 
+    "1" = "region_1", 
+    "2" = "region_2", 
+    "3" = "region_3", 
+    "route"
   )
 }
 
@@ -295,7 +316,7 @@ display_data <- reactive({
 
 # ── Sidebar mini-histograms (HTML flex bars – no plotOutput sizing issues) ────
 make_hist_ui <- function(h, sel) {
-  max_count <- max(h$counts)
+  max_count <- max(1, h$counts)
   bars <- lapply(seq_along(h$counts), function(i) {
     in_range <- h$mids[i] >= sel[1] & h$mids[i] <= sel[2]
     color    <- if (in_range) "#5b9bd5" else "#d0d0d0"
@@ -312,12 +333,52 @@ make_hist_ui <- function(h, sel) {
 }
 
 output$stars_hist <- renderUI(make_hist_ui(stars_hist_data, input$stars))
-output$grade_hist <- renderUI(make_hist_ui(grade_hist_data, input$grade))
+# Grades available given climb type + stars (grade filter itself not applied)
+grade_pool <- reactive({
+  df <- routes |> filter(!is.na(grade_int))
+
+  if (length(input$climb_type) > 0) {
+    mask <- Reduce(`|`, lapply(input$climb_type, \(col) df[[col]] == 1))
+    df   <- df[mask, ]
+  }
+
+  df |> filter(avg_stars >= input$stars[1], avg_stars <= input$stars[2]) |> pull(grade_int)
+})
+
+# Slider/histogram span only the grades that exist, so the slider is easier to use on mobile
+grade_span <- reactive({
+  g <- grade_pool()
+  if (length(g) == 0) c(0, 14) else range(g)
+})
+
+prev_grade_span <- reactiveVal(c(0, 14))
+
+observeEvent(grade_span(), {
+  new <- grade_span()
+  old <- prev_grade_span()
+  val <- isolate(input$grade)
+
+  # selection at the old edge follows the new edge; otherwise clamp to new range
+  lo <- if (val[1] <= old[1]) new[1] else min(max(val[1], new[1]), new[2])
+  hi <- if (val[2] >= old[2]) new[2] else max(min(val[2], new[2]), new[1])
+
+  updateSliderInput(session, "grade", min = new[1], max = new[2], value = c(lo, hi))
+  prev_grade_span(new)
+})
+
+output$grade_hist <- renderUI({
+  span <- grade_span()
+  h    <- hist(grade_pool(), breaks = seq(span[1] - 0.5, span[2] + 0.5, by = 1), plot = FALSE)
+  make_hist_ui(h, input$grade)
+})
 
 # ── Map ───────────────────────────────────────────────────────────────────────
 output$map <- renderLeaflet({
-  leaflet() |> addProviderTiles("CartoDB.Positron") |> setView(lng = -82, lat = 37, zoom = 6)
+  leaflet() |> 
+    addProviderTiles("Esri.WorldGrayCanvas") |> 
+    setView(lng = -82, lat = 37, zoom = 6)
 })
+
 
 observe({
   zoom  <- input$map_zoom
@@ -358,7 +419,13 @@ observe({
       proxy |> addCircleMarkers(
         data        = agg_df, lng = ~cx, lat = ~cy,
         layerId     = ~layer_id, group = "routes",
-        radius      = ~pmin(8 + sqrt(n) * 2, 35),
+        # fixed size breaks: <5, <20, <50, >=50 routes
+        radius      = as.numeric(as.character(cut(
+          agg_df$n,
+          breaks = c(-Inf, 5, 20, 50, Inf),
+          labels = c(5, 10, 20, 30),
+          right  = FALSE
+        ))),
         color       = agg_colors,
         fillColor   = agg_colors,
         fillOpacity = 0.6, stroke = TRUE, weight = 2,
