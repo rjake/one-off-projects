@@ -50,28 +50,14 @@ library(DT)
 library(tidyverse)
 library(shinyWidgets)
 
-if (FALSE) {
-  csv_list <- list.files("crags", "final_route_metadata.csv", recursive = TRUE, full.names = TRUE) 
-    
-  df_list <- map(csv_list, ~read_csv(.x, id = "area"))
-  df <-
-    bind_rows(df_list) |> 
-    mutate(area = str_extract(area, "(?<=areas/)\\w+")) |> 
-    rename(
-      grade = rating,
-      grade_int = rating_int,
-      grade_simple = rating_simple
-    )
-
-  write_csv(df, "crags/areas/all_routes.csv")
-}
-
 routes <- read_csv("crags/areas/all_routes.csv", show_col_types = FALSE)
 
 # pre-compute histogram counts used by the mini-bar charts in the sidebar
-stars_hist_data <- hist(routes$avg_stars, breaks = seq(1, 4, by = 0.5), plot = FALSE)
-grade_hist_data <- hist(routes$grade_int[!is.na(routes$grade_int)],
-                        breaks = seq(-0.5, 14.5, by = 1), plot = FALSE)
+stars_hist_data <- 
+  hist(routes$avg_stars[routes$avg_stars > 0], breaks = seq(0, 4, by = 0.5), plot = FALSE)
+
+grade_hist_data <- 
+  hist(routes$grade_int[!is.na(routes$grade_int)], breaks = seq(0, 15, by = 1), plot = FALSE)
 
 shiny::shinyOptions(bootstrapTheme = bslib::bs_theme(version = 5L))
 

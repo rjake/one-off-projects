@@ -2,69 +2,96 @@
 library(glue)
 library(tidyverse)
 library(rvest)
+setwd(dirname(.rs.api.getSourceEditorContext()$path))
 
-area <- "105852400"
-output_folder <- "areas/VA"
+mp_areas <-
+  list(
+    KY = 105868674,
+    MD = 106029417,
+    NC = 105873282,
+    SC = 107638915,
+    TN = 105887760,
+    VA = 105852400,
+    WV = 105855459
+  )
+
+
+area_name <- 'SC'
+area_id <- mp_areas[area_name]
+
+output_folder <- file.path("areas", area_name)
 output_raw_routes <- glue("{output_folder}/all_routes.csv")
 output_descriptions <- glue("{output_folder}/scrape_descriptions.csv")
 dir.create(glue("{output_folder}/raw/"), recursive = TRUE, showWarnings = FALSE)
 
-mtp_grades <- 
+mp_grades <- 
   read_csv("grade-lookup.csv") |> 
-  rename(min = value) |> 
   mutate(
-    max = lead(min - 1, default = last(min) + 100),
     file = glue("{type}-{grade}") |> str_replace("\\.", "")
-  ) |> 
-  mutate(
-    across(c(min, max), ~as.integer(.x))
   )
 
-make_url <- function(i = 1, export = TRUE) {
-  
-  df <- mtp_grades |> slice(i) |> as.list()
-
-  if (df$type == "boulder") {
-    args <-
-      list(
-        type = "boulder",
-        diffMinBoulder = df$min,
-        diffMaxBoulder = df$max
-      )
-  } else {
-    args <-
-      list(
-        type = "rock",
-        is_sport_climb = 1,
-        is_top_rope = 1,
-        is_trad_climb = 1,
-        diffMinRock = df$min,
-        diffMaxRock = df$max
-      )
-  }
 
 
-  base <- "https://www.mountainproject.com/route-finder"
+make_url <- function(
+    type = "rock",
+    selected_ids = NULL,
+    min_rock = "1800",
+    max_rock = "2800",
+    min_boulder = "20000",
+    max_boulder = "20350",
+    min_aid = "70000",
+    max_aid = "75260",
+    min_ice = "30000",
+    max_ice = "38500",
+    min_mixed = "50000",
+    max_mixed = "65050",
+    is_trad_climb = NULL,
+    is_sport_climb = NULL,
+    is_top_rope = NULL,
+    stars = 0,
+    pitches = 0,
+    sort1 = "popularity+desc",
+    sort2 = "rating",
+    export = TRUE
+  ) {
+  query_args <- list(
+    selectedIds = selected_ids,
+    type = type,
+    diffMinrock = min_rock,
+    diffMinboulder = min_boulder,
+    diffMinaid = min_aid,
+    diffMinice = min_ice,
+    diffMinmixed = min_mixed,
+    diffMaxrock = max_rock,
+    diffMaxboulder = max_boulder,
+    diffMaxaid = max_aid,
+    diffMaxice = max_ice,
+    diffMaxmixed = max_mixed,
+    is_trad_climb = is_trad_climb,
+    is_sport_climb = is_sport_climb,
+    is_top_rope = is_top_rope,
+    stars = stars,
+    pitches = pitches,
+    sort1 = sort1,
+    sort2 = sort2
+  ) |>
+    purrr::compact()
+
+  base_url <- "https://www.mountainproject.com/route-finder"
 
   if (export) {
-    base <- paste0(base, "-export")  
+    base_url <- paste0(base_url, "-export")
   }
-    
-  
-  params <- 
-    paste0(
-      names(args), "=", unlist(args)
-    ) |> 
+
+  query_string <- paste0(names(query_args), "=", unlist(query_args)) |>
     paste(collapse = "&")
-  
-  paste0(base, "?", params)
+
+  paste0(base_url, "?", query_string)
 }
 
+make_url(type = "boulder", min_boulder = "20000", max_boulder = "20350", export = FALSE) |> paste0("&selectedIds=", area_id)
+
 ## url_list ----
-make_url(type = "boulder", min_boulder = "20000", max_boulder = "20350", export = FALSE)
-
-
-
 url_list <-
   list(
     boulder_1 = make_url(type = "boulder", min_boulder = "20000", max_boulder = "20250"),
@@ -76,9 +103,9 @@ url_list <-
     trad_1 = make_url(is_trad_climb = 1, max_rock = "2500"),
     trad_2 = make_url(is_trad_climb = 1, min_rock = "2600", max_rock = "3500"),
     trad_3 = make_url(is_trad_climb = 1, min_rock = "4600")
-  ) |> 
-  map(
-    ~paste0(.x, "&selectedIds=", area)
+  ) |>
+  purrr::map(
+    ~ paste0(.x, "&selectedIds=", area_id)
   )
 
 
@@ -106,7 +133,8 @@ if (!file.exists(output_raw_routes)) {
     ~download_data(
       url = url_list[[.x]],
       file_id = names(url_list[.x])
-    )
+    ),
+    .progress = TRUE
   )
 }
 
@@ -115,8 +143,8 @@ raw_routes <-
   file.path(output_folder, "raw") |> 
   list.files(full.names = TRUE) |> 
   map(
-    ~read_csv(.x, id = "url_query") |> 
-      mutate_all(as.character)
+    ~read_csv(.x, id = "url_query") |> mutate_all(as.character),
+    .progress = TRUE
   )
 
 final_routes <-
@@ -129,20 +157,10 @@ final_routes <-
   )
 
 # remove dupes of items that are are in multiple files (ex. TR + Sport)
-final_routes |> 
-  write_csv(output_raw_routes)
-
-
+final_routes |> write_csv(output_raw_routes)
 
 # Download Descriptions ----
 all_routes <- read_csv(output_raw_routes)
-#original_routes <- read_csv(output_raw_routes)
-# existing_routes <- read_csv("WV/raw_scrape_descriptions.csv")
-# all_routes <-
-#   original_routes |>
-#   filter(!route_id %in% existing_routes$route_id) |> 
-#   select(url)
-  #read_csv(output_raw_routes)
 
 scrape_mp <- function(route_url) {
   file_exists <- file.exists(output_descriptions)
@@ -182,7 +200,10 @@ scrape_mp <- function(route_url) {
 }
 
 if (FALSE) { 
-  # 0.2 * nrow(all_routes) / 60 #approx time (mins)
+  glue(
+    n = nrow(all_routes),
+    "{n} rouws, ~{0.4 * nrow(all_routes) / 60} mins"
+  )
   
   walk(
     all_routes$url,

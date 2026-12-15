@@ -1,25 +1,10 @@
-# Mountain Project ----
-"-----------------------------------------------------------------
-Download routes descriptions from mountain project:
-1) Get xml of states IDs. 
-  Go to: https://www.mountainproject.com/route-finder#settings 
-    > Location Change > inspect source > copy element & save to xml file
-
-2) Loop through state IDs to find the top 1000 routes in that state: 
-  Top routes = Sport 5.9, 1 pitch, 2+ stars
-
-3) Union all states into 1 file
-
-------------------------------------------------------------------"
-
-
 # Workspace ----
 setwd(dirname(.rs.api.getSourceEditorContext()$path))
 
 library(tidyverse)
 library(glue)
 
-output_folder <- "areas/WV"
+output_folder <- "areas/SC"
 output_raw_routes <- glue("{output_folder}/all_routes.csv")
 output_descriptions <- glue("{output_folder}/scrape_descriptions.csv")
 output_final_metadata <- glue("{output_folder}/final_route_metadata.csv")
@@ -144,15 +129,15 @@ prep_desc <-
 route_terms <-
   list(
     features = 
-      "ar[eê]te|big wall|chimney|crack|crimp|cruis(e|ing)|crux|dihedral|expos(ed|ure)|\\bface\\b|flake|hueco|jug|ledge|pocket|roof|slab|slop[ey](r)?|traverse",
+      "ar[eê]te|big wall|chimney|crack|crimp|cruis(e|ing)|crux|dihedral|expos(ed|ure)|\\bface\\b|flake|hueco|jug|ledge|pocket|off.?width|over(.?)hang|\\brail\\b|roof|seam|side.?pull|slab|slop[ey](r)?|traverse|undercling",
     good =
       "beautiful|best|classic|cool|eas(ier|y)|excellent|fun|(?<!not )great|(?<!not )good|interesting|nice|scenic|warm.?up",
     bad =
-      "(?<!not (too )?)bad\\b|careful|choss|crumbly|danger|dirty|friable|not good|run[ \\-]*out\\b|rust|sandy",
+      "(?<!not (too )?)bad\\b|careful|choss|crumbly|danger|deta(t?)ched|dirty|friable|lichen|not good|run[ \\-]*out\\b|rust|sandy",
     skill = 
-      "balanc(e|ing|y)|burly|dyn(o|amic)|\\bjam\\b|mantle|power(ful)\\b|tech(nical|y)|(heel|toe).?hook",
+      "balanc(e|ing|y)|burly|dyn(o|amic)|\\bjam\\b|knee.?bar|mantle|pinch|power(ful)\\b|smear|stem|tech(nical|y)|(heel|toe).?hook",
     other = 
-      "difficult|high \\w+ bolt|pump(y)?\\b|scary|smear|spooky|stick[ \\-]clip|thin|tough|tricky"
+      "difficult|high \\w+ bolt|pump(y)?\\b|scary|spooky|stick[ \\-]clip|strenuous|thin|top.?out|tough|tricky"
   )
 
 
@@ -190,7 +175,6 @@ desc_tags <-
   )
 
 count(desc_tags, category, sort = TRUE)
-count(desc_tags, category, tag) |> print(n = Inf)
 
 desc_tags |> 
   filter(is.na(category) | tag == "") |> 
@@ -211,16 +195,33 @@ clean_tags <-
         "balancing" = "balance",
         "exposure" = "exposed",
         "cruising" = "cruise",
+        "detatched" = "detached",
+        "heelhook" = "heel hook",
+        "kneebar" = "knee bar",
         "pump" = "pumpy",
         "rests" = "rest",
         "runout" = "run out",
+        "off width" = "offwidth",
+        "off-width" = "offwidth",
+        "over hang" = "overhang",
+        "side pull" = "sidepull",
+        "side-pull" = "sidepull",
         "slope" = "sloper",
         "slopy" = "sloper",
+        "stick-clip" = "stickclip",
         "toehook" = "toe hook",
+        "topout" = "top out",
+        "top-out" = "top out",
         "warmup" = "warm up"
-      )
+      ) |> 
+        str_replace(
+          "high \\w+ bolt",
+          "high bolt"
+        )
   ) |> 
   distinct()
+
+count(clean_tags, category, tag) |> print(n = Inf)
 
 clean_tags |> 
   select(-text) |> 
@@ -299,24 +300,25 @@ route_info <-
 
 write_csv(route_info, output_final_metadata)
 
-all_routes_all_areas <-
-  list.files(
-    "areas",
-    "final_route_metadata",
-    recursive = TRUE,
-    full.names = TRUE
-  ) |> 
-  read_csv()
+# Combine altogether ----
 
-
+ky <- read_csv("areas/KY/final_route_metadata.csv")
+md <- read_csv("areas/MD/final_route_metadata.csv")
 nc <- read_csv("areas/NC/final_route_metadata.csv")
+sc <- read_csv("areas/SC/final_route_metadata.csv")
+tn <- read_csv("areas/TN/final_route_metadata.csv")
 wv <- read_csv("areas/WV/final_route_metadata.csv")
 va <- read_csv("areas/VA/final_route_metadata.csv")
 
 areas_together <-
   bind_rows(
+    KY = ky,
+    MD = md,
     NC = nc,
+    SC = sc,
+    TN = tn,
     WV = wv,
+    VA = va,
     .id = "area"
   ) |> 
   rename(
@@ -328,3 +330,4 @@ areas_together <-
 write_csv(areas_together, "areas/all_routes.csv")  
 
 names(areas_together) |> sort() |> glue_collapse("\n")
+
