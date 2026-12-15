@@ -101,22 +101,22 @@ Map
 <div class="card-body html-fill-item html-fill-container">
 <div class="cell-output-display html-fill-item html-fill-container no-overflow-x">
 <div class="tabbable html-fill-item html-fill-container">
-<ul class="nav nav-tabs" data-tabsetid="6355">
+<ul class="nav nav-tabs" data-tabsetid="4800">
 <li class="nav-item">
-<a href="#tab-6355-1" data-toggle="tab" data-bs-toggle="tab" data-value="Route Frequency" class="nav-link active">Route Frequency</a>
+<a href="#tab-4800-1" data-toggle="tab" data-bs-toggle="tab" data-value="Route Frequency" class="nav-link active">Route Frequency</a>
 </li>
 <li class="nav-item">
-<a href="#tab-6355-2" data-toggle="tab" data-bs-toggle="tab" data-value="Route List" class="nav-link">Route List</a>
+<a href="#tab-4800-2" data-toggle="tab" data-bs-toggle="tab" data-value="Route List" class="nav-link">Route List</a>
 </li>
 </ul>
-<div class="tab-content html-fill-item html-fill-container" data-tabsetid="6355">
-<div class="tab-pane active html-fill-item html-fill-container" data-value="Route Frequency" id="tab-6355-1">
+<div class="tab-content html-fill-item html-fill-container" data-tabsetid="4800">
+<div class="tab-pane active html-fill-item html-fill-container" data-value="Route Frequency" id="tab-4800-1">
 <div style="padding:6px 2px 2px;" class="html-fill-item html-fill-container">
 <span id="drill_breadcrumb" class="shiny-html-output"></span>
 </div>
 <div class="datatables html-widget html-widget-output shiny-report-size html-fill-item html-fill-container" id="freq_table" style="width:100%;height:auto;"></div>
 </div>
-<div class="tab-pane html-fill-item html-fill-container" data-value="Route List" id="tab-6355-2">
+<div class="tab-pane html-fill-item html-fill-container" data-value="Route List" id="tab-4800-2">
 <div class="datatables html-widget html-widget-output shiny-report-size html-fill-item html-fill-container" id="data_table" style="width:100%;height:auto;"></div>
 </div>
 </div>
@@ -571,9 +571,10 @@ observeEvent(input$map_marker_click, {
     agg_col <- parts[2]
     zoom_in <- switch(agg_col, region_1 = 8, region_2 = 10, region_3 = 12, 8)
     leafletProxy("map") |> flyTo(lng = click$lng, lat = click$lat, zoom = zoom_in)
-  } else {
-    leafletProxy("map") |> flyTo(lng = click$lng, lat = click$lat, zoom = 14)
-  }
+  } 
+  # else {
+  #   leafletProxy("map") |> flyTo(lng = click$lng, lat = click$lat, zoom = 14)
+  # }
 })
 
 # User location – separate group so clearGroup("routes") leaves it intact

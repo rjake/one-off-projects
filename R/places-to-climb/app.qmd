@@ -451,9 +451,10 @@ observeEvent(input$map_marker_click, {
     agg_col <- parts[2]
     zoom_in <- switch(agg_col, region_1 = 8, region_2 = 10, region_3 = 12, 8)
     leafletProxy("map") |> flyTo(lng = click$lng, lat = click$lat, zoom = zoom_in)
-  } else {
-    leafletProxy("map") |> flyTo(lng = click$lng, lat = click$lat, zoom = 14)
-  }
+  } 
+  # else {
+  #   leafletProxy("map") |> flyTo(lng = click$lng, lat = click$lat, zoom = 14)
+  # }
 })
 
 # User location – separate group so clearGroup("routes") leaves it intact

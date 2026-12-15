@@ -5,6 +5,7 @@ This folder has two major purposes:
 * extracting metadata from mountain project
 * creating [this app](https://connect.posit.cloud/rjake/content/019d188d-502b-1ea7-e17c-14330266e991) on https://connect.posit.cloud
 
+![screenshop of climbing app](img/app.png)
 
 ## Metadata for Climbing Routes
 This repo pulls the descriptions of routes on Mountain Project and identifies a 
