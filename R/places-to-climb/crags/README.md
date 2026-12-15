@@ -1,10 +1,17 @@
-# Metadata for Climbing Routes
+# Places to Climb
+
+This folder has two major purposes:
+
+* extracting metadata from mountain project
+* creating [this app](https://connect.posit.cloud/rjake/content/019d188d-502b-1ea7-e17c-14330266e991) on https://connect.posit.cloud
+
+
+## Metadata for Climbing Routes
 This repo pulls the descriptions of routes on Mountain Project and identifies a 
 variety of tags such as: "fun", "slab", "technical", "scenic", "warm up", as well 
 as less ideal attributes such as "scary", "rusty", "chossy", etc.
 
-The data for NC can be found [here](./NC/final_route_metadata.csv)
-and Red RIver Gorge [here](red-river-gorge/final-routes.csv)
+For example, data for NC can be found [here](./NC/final_route_metadata.csv)
 
 From, there, an analysis can be used to find areas that may appeal to you. 
 
