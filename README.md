@@ -30,6 +30,9 @@ overlapping areas shared with other districts. This analysis provides the data f
 )) helps identify data that would be useful for reproducible examples
     * <img src="R/find-good-datasets/app-example.png" height="200"/>
 
+* Places to climb ([`code`](https://github.com/rjake/one-off-projects/blob/main/R/places-to-climb/app.qmd) [`app`]((https://connect.posit.cloud/rjake/content/019d188d-502b-1ea7-e17c-14330266e991) on https://connect.posit.cloud)) provides a better mapping interface for finding bouldering, top roppe, sport and trad climbing areas
+    * <img src="R/places-to-climb/img/app.png" height = "200"/>
+
 * Posit Table Contest 2022 ([`code`](R/posit-table-contest-2022/posit-table-contest-2022.html)  [`app`](https://rjake.github.io/one-off-projects/R/posit-table-contest-2022/posit-table-contest-2022.html)) entry for 2022 
     * <img src="R/posit-table-contest-2022/app-example.png" height="200"/>
     
